@@ -3,28 +3,25 @@ extension Wavefront.MTL.File {
     public init(parsing text: some StringProtocol) throws(Error) {
         var comments: [String] = []
         var materials: [Wavefront.MTL.Material] = []
+        var rest: Substring? = Substring(String(text))
         var number = 0
-        for line in String(text).split(omittingEmptySubsequences: false, whereSeparator: \.isLineEnd) {
+        while let unread = rest {
             number += 1
-            let text = line.trimmed
-            guard !text.isEmpty else { continue }
-            let (keyword, rest) = text.firstWord
+            let end = unread.firstIndex(where: \.isLineEnd)
+            rest = end.map { unread[unread.index(after: $0)...] }
             do throws(Error.Reason) {
-                if keyword == "newmtl" {
-                    guard !rest.isEmpty else { throw .argumentCount(0) }
-                    materials.append(Wavefront.MTL.Material(name: String(rest)))
-                    continue
-                }
-                let statement =
-                    text.first == "#"
-                    ? .comment(String(line.drop(while: \.isBlank).dropFirst()))
-                    : try Wavefront.MTL.Statement(keyword, rest, of: text)
-                if let last = materials.indices.last {
-                    materials[last].statements.append(statement)
-                } else if case .comment(let comment) = statement {
-                    comments.append(comment)
-                } else {
-                    throw .outsideMaterial
+                switch try Line(unread[..<(end ?? unread.endIndex)]) {
+                case .blank: break
+                case .material(let name): materials.append(Wavefront.MTL.Material(name: String(name)))
+
+                case .statement(let statement):
+                    if let last = materials.indices.last {
+                        materials[last].statements.append(statement)
+                    } else if case .comment(let comment) = statement {
+                        comments.append(comment)
+                    } else {
+                        throw .outsideMaterial
+                    }
                 }
             } catch {
                 throw Error(line: number, reason: error)
@@ -34,8 +31,27 @@ extension Wavefront.MTL.File {
     }
 }
 
+extension Wavefront.MTL.File.Line {
+    init(_ line: Substring) throws(Wavefront.MTL.File.Error.Reason) {
+        let text = line.trimmed
+        guard !text.isEmpty else {
+            self = .blank
+            return
+        }
+        let (keyword, rest) = text.firstWord
+        if keyword == "newmtl" {
+            guard !rest.isEmpty else { throw .argumentCount(0) }
+            self = .material(rest)
+        } else if text.first == "#" {
+            self = .statement(.comment(String(line.drop(while: \.isBlank).dropFirst())))
+        } else {
+            self = .statement(try Wavefront.MTL.Statement(keyword, rest, of: text))
+        }
+    }
+}
+
 extension Character {
-    fileprivate var isLineEnd: Bool { self == "\n" || self == "\r\n" || self == "\r" }
+    var isLineEnd: Bool { self == "\n" || self == "\r\n" || self == "\r" }
     fileprivate var isBlank: Bool { self == " " || self == "\t" }
 }
 

@@ -157,6 +157,11 @@ extension `Wavefront.MTL.File Tests` {
         #expect(throws: File.Error.self) { try File(materials: [.init(name: "a", statements: [statement])]) }
     }
 
+    @Test(arguments: ["a\nb", "a\r", " a", "a\t"])
+    func `a material name that would not read back is refused`(name: String) {
+        #expect(throws: File.Error.self) { try File(materials: [.init(name: name)]) }
+    }
+
     @Test
     func `the refused statement is named by its line`() {
         #expect(Self.failure { () throws(File.Error) in try File(comments: ["a"], materials: [.init(name: "a", statements: [.other("Ns 1"), .other("b")])]) } == Failure(line: 3, reason: .unwritable))

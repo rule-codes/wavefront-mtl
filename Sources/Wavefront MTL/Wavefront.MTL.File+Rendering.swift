@@ -3,8 +3,12 @@ extension Wavefront.MTL.File: CustomStringConvertible {
 
     var lines: [String] {
         comments.map { "#\($0)" }
-            + materials.flatMap { ["newmtl \($0.name)"] + $0.statements.map(\.description) }
+            + materials.flatMap { [$0.heading] + $0.statements.map(\.description) }
     }
+}
+
+extension Wavefront.MTL.Material {
+    var heading: String { "newmtl \(name)" }
 }
 
 extension Wavefront.MTL.Statement: CustomStringConvertible {

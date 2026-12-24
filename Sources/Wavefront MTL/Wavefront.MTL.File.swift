@@ -12,14 +12,29 @@ extension Wavefront.MTL {
 
 extension Wavefront.MTL.File {
     public init(comments: [String] = [], materials: [Wavefront.MTL.Material]) throws(Error) {
-        let written = Self(validated: comments, materials: materials)
-        let read = try Self(parsing: written.description)
-        guard read == written else {
-            let same = zip(read.lines, written.lines).prefix { $0 == $1 }.count
-            throw Error(line: same + 1, reason: .unwritable)
+        var number = 0
+        for comment in comments {
+            number += 1
+            try Self.check("#\(comment)", readsAs: .statement(.comment(comment)), at: number)
         }
-        self = read
+        for material in materials {
+            number += 1
+            try Self.check(material.heading, readsAs: .material(material.name[...]), at: number)
+            for statement in material.statements {
+                number += 1
+                try Self.check(statement.description, readsAs: .statement(statement), at: number)
+            }
+        }
+        self.init(validated: comments, materials: materials)
     }
 
     public subscript(_ name: String) -> Wavefront.MTL.Material? { materials.first { $0.name == name } }
+
+    private static func check(_ written: String, readsAs line: Line, at number: Int) throws(Error) {
+        do throws(Error.Reason) {
+            guard !written.contains(where: \.isLineEnd), try Line(written[...]) == line else { throw .unwritable }
+        } catch {
+            throw Error(line: number, reason: error)
+        }
+    }
 }
