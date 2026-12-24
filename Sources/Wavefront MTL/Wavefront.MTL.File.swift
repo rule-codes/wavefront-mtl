@@ -19,7 +19,7 @@ extension Wavefront.MTL.File {
         }
         for material in materials {
             number += 1
-            try Self.check(material.heading, readsAs: .material(material.name[...]), at: number)
+            try Self.check("newmtl \(material.name)", readsAs: .material(material.name[...]), at: number)
             for statement in material.statements {
                 number += 1
                 try Self.check(statement.description, readsAs: .statement(statement), at: number)

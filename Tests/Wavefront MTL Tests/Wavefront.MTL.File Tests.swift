@@ -146,6 +146,48 @@ extension `Wavefront.MTL.File Tests` {
         #expect(try File(comments: file.comments, materials: file.materials) == file)
     }
 
+    @Test
+    func `every statement is written on its own line`() throws {
+        let file = try File(
+            comments: [" library"],
+            materials: [
+                .init(
+                    name: "Red paint",
+                    statements: [
+                        .ambient(.rgb(red: 0.1, green: 1, blue: -1.5)), .diffuse(.xyz(x: 1, y: 2, z: 3)),
+                        .specular(.spectral(file: "a.rfl", factor: 0.5)), .emission(.rgb(red: 0, green: 0, blue: 0)),
+                        .transmission(.rgb(red: 1, green: 1, blue: 1)), .illumination(2), .dissolve(0.25), .halo(0.5),
+                        .shine(96.07843137254902), .sharpness(60), .refraction(1.45), .comment(" map"),
+                        .map(.init(.diffuse, options: [.init(.scale, ["1", "2", "3"])], name: "red.png")), .other("Tr 0.5"),
+                    ]
+                ),
+                .init(name: "Blue"),
+            ]
+        )
+        #expect(
+            file.description == """
+                # library
+                newmtl Red paint
+                Ka 0.1 1.0 -1.5
+                Kd xyz 1.0 2.0 3.0
+                Ks spectral a.rfl 0.5
+                Ke 0.0 0.0 0.0
+                Tf 1.0 1.0 1.0
+                illum 2
+                d 0.25
+                d -halo 0.5
+                Ns 96.07843137254902
+                sharpness 60.0
+                Ni 1.45
+                # map
+                map_Kd -s 1 2 3 red.png
+                Tr 0.5
+                newmtl Blue
+
+                """
+        )
+    }
+
     @Test(
         arguments: [
             .shine(.nan), .comment("a\nb"), .other("Ns 1"), .other(""), .diffuse(.spectral(file: "a b", factor: 1)),
