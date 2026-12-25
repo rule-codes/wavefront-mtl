@@ -15,12 +15,12 @@ let package = Package(
         .library(name: "Wavefront MTL", targets: ["Wavefront MTL"])
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/wavefront", branch: "main")
+        .package(url: "https://github.com/rule-codes/wavefront-publications", branch: "main")
     ],
     targets: [
         .target(
             name: "Wavefront MTL",
-            dependencies: [.product(name: "Wavefront", package: "wavefront")]
+            dependencies: [.product(name: "Wavefront", package: "wavefront-publications")]
         ),
         .testTarget(
             name: "Wavefront MTL Tests",
