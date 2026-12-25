@@ -210,3 +210,30 @@ extension `Wavefront.MTL.File Tests` {
         #expect(Self.failure { () throws(File.Error) in try File(materials: [.init(name: "")]) } == Failure(line: 1, reason: .argumentCount(0)))
     }
 }
+
+extension `Wavefront.MTL.File Tests` {
+    @Test
+    func `a comment may follow a statement`() throws {
+        let file = try File(parsing: "newmtl a # paint\nd 0.4 # half\nmap_d mask#1.png\n")
+        #expect(file.materials.map(\.name) == ["a"])
+        #expect(
+            file.materials[0].statements == [
+                .comment(" paint"), .dissolve(0.4), .comment(" half"), .map(.init(.dissolve, name: "mask#1.png")),
+            ]
+        )
+        #expect(try File(parsing: file.description) == file)
+        let name = Self.failure { () throws(File.Error) in try File(materials: [.init(name: "a # b")]) }
+        #expect(name == Failure(line: 1, reason: .unwritable))
+    }
+
+    @Test
+    func `the caller may skip a faulty line and is told of each one`() throws {
+        var faults: [Failure] = []
+        let file = try File(parsing: "newmtl a\nd x\nmap_d -imfchan\nd 0.5\n") { error in
+            faults.append(Failure(line: error.line, reason: error.reason))
+            return true
+        }
+        #expect(faults == [Failure(line: 2, reason: .number("x")), Failure(line: 3, reason: .option("-imfchan"))])
+        #expect(file.materials[0].statements == [.dissolve(0.5)])
+    }
+}

@@ -1,6 +1,9 @@
 extension Wavefront.MTL.File {
 
-    public init(parsing text: some StringProtocol) throws(Error) {
+    public init(
+        parsing text: some StringProtocol,
+        skipping isSkipped: (Self.Error) -> Bool = { _ in false }
+    ) throws(Error) {
         var comments: [String] = []
         var materials: [Wavefront.MTL.Material] = []
         var rest: Substring? = Substring(String(text))
@@ -9,8 +12,10 @@ extension Wavefront.MTL.File {
             number += 1
             let end = unread.firstIndex(where: \.isLineEnd)
             rest = end.map { unread[unread.index(after: $0)...] }
+            let line = unread[..<(end ?? unread.endIndex)]
+            let mark = line.trailingComment ?? line.endIndex
             do throws(Error.Reason) {
-                switch try Line(unread[..<(end ?? unread.endIndex)]) {
+                switch try Line(line[..<mark]) {
                 case .blank: break
                 case .material(let name): materials.append(Wavefront.MTL.Material(name: String(name)))
 
@@ -24,7 +29,15 @@ extension Wavefront.MTL.File {
                     }
                 }
             } catch {
-                throw Error(line: number, reason: error)
+                let error = Error(line: number, reason: error)
+                guard isSkipped(error) else { throw error }
+            }
+            guard mark < line.endIndex else { continue }
+            let comment = String(line[mark...].dropFirst())
+            if let last = materials.indices.last {
+                materials[last].statements.append(.comment(comment))
+            } else {
+                comments.append(comment)
             }
         }
         self.init(validated: comments, materials: materials)
@@ -56,6 +69,17 @@ extension Character {
 }
 
 extension Substring {
+    var trailingComment: Index? {
+        let start = drop(while: \.isBlank).startIndex
+        guard start < endIndex, self[start] != "#" else { return nil }
+        var isWordStart = false
+        for index in self[start...].indices {
+            if isWordStart, self[index] == "#" { return index }
+            isWordStart = self[index].isBlank
+        }
+        return nil
+    }
+
     fileprivate var trimmed: Substring {
         var rest = drop(while: \.isBlank)
         while rest.last?.isBlank == true { rest.removeLast() }
