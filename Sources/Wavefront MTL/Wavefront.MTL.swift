@@ -1,3 +1,3 @@
 extension Wavefront {
-    @frozen public enum MTL {}
+    public enum MTL {}
 }
