@@ -190,6 +190,22 @@ extension `Wavefront.MTL.File Tests` {
 
     @Test(
         arguments: [
+            (.rgb(red: 1, green: 0, blue: 0.5), "1.0 0.0 0.5"), (.xyz(x: 1, y: 2, z: 3), "xyz 1.0 2.0 3.0"),
+            (.spectral(file: "a.rfl", factor: 0.5), "spectral a.rfl 0.5"),
+        ] as [(Wavefront.MTL.Color, String)]
+    )
+    func `a colour alone is written without its keyword`(color: Wavefront.MTL.Color, text: String) {
+        #expect(color.description == text)
+    }
+
+    @Test
+    func `a map alone is written as its statement`() {
+        let map = Wavefront.MTL.Map(.bump, options: [.init(.bump, ["0.5"])], name: "bumps.png")
+        #expect(map.description == "bump -bm 0.5 bumps.png")
+    }
+
+    @Test(
+        arguments: [
             .shine(.nan), .comment("a\nb"), .other("Ns 1"), .other(""), .diffuse(.spectral(file: "a b", factor: 1)),
             .map(.init(.bump, name: "")), .map(.init(.bump, options: [.init(.range, ["1"])], name: "a")),
             .map(.init(.bump, options: [.init(.offset, ["1"])], name: "2")),
