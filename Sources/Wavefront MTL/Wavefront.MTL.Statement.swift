@@ -1,5 +1,5 @@
 extension Wavefront.MTL {
-    @frozen public enum Statement: Hashable, Sendable {
+    @frozen public enum Statement: Hashable {
         case ambient(Color)
         case diffuse(Color)
         case specular(Color)

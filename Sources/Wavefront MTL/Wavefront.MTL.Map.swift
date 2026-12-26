@@ -1,5 +1,5 @@
 extension Wavefront.MTL {
-    @frozen public struct Map: Hashable, Sendable {
+    @frozen public struct Map: Hashable {
         public var channel: Channel
         public var options: [Option]
         public var name: String

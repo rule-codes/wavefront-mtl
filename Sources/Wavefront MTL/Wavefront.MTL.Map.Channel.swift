@@ -1,5 +1,5 @@
 extension Wavefront.MTL.Map {
-    @frozen public enum Channel: String, Hashable, Sendable, CaseIterable {
+    @frozen public enum Channel: String, Hashable, CaseIterable {
         case ambient = "map_Ka"
         case diffuse = "map_Kd"
         case specular = "map_Ks"

@@ -1,5 +1,5 @@
 extension Wavefront.MTL {
-    @frozen public struct Material: Hashable, Sendable {
+    @frozen public struct Material: Hashable {
         public var name: String
         public var statements: [Statement]
 

@@ -1,5 +1,5 @@
 extension Wavefront.MTL.Map.Option {
-    @frozen public enum Name: String, Hashable, Sendable, CaseIterable {
+    @frozen public enum Name: String, Hashable, CaseIterable {
         case blendU = "-blendu"
         case blendV = "-blendv"
         case bump = "-bm"
