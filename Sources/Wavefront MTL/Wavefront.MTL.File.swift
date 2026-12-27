@@ -32,7 +32,7 @@ extension Wavefront.MTL.File {
 
     private static func check(_ written: String, readsAs line: Line, at number: Int) throws(Error) {
         do throws(Error.Reason) {
-            guard !written.contains(where: \.isLineEnd), written[...].trailingComment == nil, try Line(written[...]) == line else { throw .unwritable }
+            guard !written.contains(where: \.isLineEnd), written[...].partedAtComment.comment == nil, try Line(written[...]) == line else { throw .unwritable }
         } catch {
             throw Error(line: number, reason: error)
         }

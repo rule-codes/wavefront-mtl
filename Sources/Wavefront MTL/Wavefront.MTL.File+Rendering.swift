@@ -2,9 +2,15 @@ extension Wavefront.MTL.File: CustomStringConvertible {
     public var description: String {
         var text = ""
         text.reserveCapacity(
-            materials.reduce(comments.reduce(0) { $0 + $1.utf8.count + 2 }) { total, material in
-                material.statements.reduce(total + material.name.utf8.count + 8) { $0 + $1.capacity + 1 }
-            }
+            min(
+                max(
+                    0,
+                    materials.reduce(comments.reduce(0) { $0 &+ $1.utf8.count &+ 2 }) { total, material in
+                        material.statements.reduce(total &+ material.name.utf8.count &+ 8) { $0 &+ $1.capacity &+ 1 }
+                    }
+                ),
+                1 << 29
+            )
         )
         for comment in comments { Wavefront.MTL.Statement.comment(comment).append(line: "\n", to: &text) }
         for material in materials {
@@ -26,7 +32,7 @@ extension Wavefront.MTL.Statement: CustomStringConvertible {
 
     var capacity: Int {
         switch self {
-        case .map(let map): map.options.reduce(map.name.utf8.count + 16) { $1.values.reduce($0 + 9) { $0 + $1.utf8.count + 1 } }
+        case .map(let map): map.options.reduce(map.name.utf8.count + 16) { $1.values.reduce($0 &+ 9) { $0 &+ $1.utf8.count &+ 1 } }
         case .comment(let text), .other(let text): text.utf8.count + 1
 
         case .ambient(.spectral(let file, _)), .diffuse(.spectral(let file, _)), .specular(.spectral(let file, _)),

@@ -252,4 +252,41 @@ extension `Wavefront.MTL.File Tests` {
         #expect(faults == [Failure(line: 2, reason: .number("x")), Failure(line: 3, reason: .option("-imfchan"))])
         #expect(file.materials[0].statements == [.dissolve(0.5)])
     }
+
+    @Test
+    func `a comment behind a skipped line before the first material belongs to the file`() throws {
+        let file = try File(parsing: "Kd 1 1 1 # grey\nnewmtl a\n") { _ in true }
+        #expect(file.comments == [" grey"])
+        #expect(file.materials == [.init(name: "a")])
+    }
+
+    @Test
+    func `a file comment that would not read back is refused`() {
+        let refused = Self.failure { () throws(File.Error) in try File(comments: ["a", "b\nKd 1"], materials: []) }
+        #expect(refused == Failure(line: 2, reason: .unwritable))
+    }
+
+    @Test
+    func `a property is found among the other statements, and is nil where none states it`() throws {
+        let statements = "Ka 0.1\nKd 0.2\nKs 0.3\nKe 0.4\nTf 0.5\nillum 1\nd 0.6\nd -halo 0.7\nNs 8\nsharpness 9\nNi 1.5\nmap_d a.png\n"
+        let file = try File(parsing: "newmtl a\n" + statements + "# end\nnewmtl b\n# none")
+        let gray = { (value: Double) in Wavefront.MTL.Color.rgb(red: value, green: value, blue: value) }
+        let full = file.materials[0]
+        #expect([full.ambient, full.diffuse, full.specular, full.emission, full.transmission] == [0.1, 0.2, 0.3, 0.4, 0.5].map(gray))
+        #expect([full.dissolve, full.halo, full.shine, full.sharpness, full.refraction] == [0.6, 0.7, 8, 9, 1.5])
+        #expect(full.illumination == 1)
+        #expect(full.map(.dissolve)?.name == "a.png")
+        let empty = file.materials[1]
+        #expect([empty.ambient, empty.diffuse, empty.specular, empty.emission, empty.transmission].allSatisfy { $0 == nil })
+        #expect([empty.dissolve, empty.halo, empty.shine, empty.sharpness, empty.refraction].allSatisfy { $0 == nil })
+        #expect(empty.illumination == nil)
+        #expect(empty.map(.dissolve) == nil)
+    }
+
+    @Test
+    func `blanks around words, comments and lines are not part of them`() throws {
+        let file = try File(parsing: "\t \n \tnewmtl  Red paint \t# a\r  Ns\t10 \t\r\n # b \n d 1#x") { _ in true }
+        #expect(file.materials.map(\.name) == ["Red paint"])
+        #expect(file.materials[0].statements == [.comment(" a"), .shine(10), .comment(" b ")])
+    }
 }

@@ -6,22 +6,31 @@ extension Wavefront.MTL.File {
     ) throws(Error) {
         var comments: [String] = []
         var materials: [Wavefront.MTL.Material] = []
+        var material: Wavefront.MTL.Material?
         var rest: Substring? = Substring(String(text))
         var number = 0
         while let unread = rest {
             number += 1
-            let end = unread.firstIndex(where: \.isLineEnd)
-            rest = end.map { unread[unread.index(after: $0)...] }
-            let line = unread[..<(end ?? unread.endIndex)]
-            let mark = line.trailingComment ?? line.endIndex
+            let line: Substring
+            if let end = unread.firstIndex(where: \.isLineEnd) {
+                line = unread[..<end]
+                rest = unread[unread.index(after: end)...]
+            } else {
+                line = unread
+                rest = nil
+            }
+            let (written, comment) = line.partedAtComment
             do throws(Error.Reason) {
-                switch try Line(line[..<mark]) {
+                switch try Line(written) {
                 case .blank: break
-                case .material(let name): materials.append(Wavefront.MTL.Material(name: String(name)))
+
+                case .material(let name):
+                    if let material { materials.append(material) }
+                    material = Wavefront.MTL.Material(name: String(name))
 
                 case .statement(let statement):
-                    if let last = materials.indices.last {
-                        materials[last].statements.append(statement)
+                    if material != nil {
+                        material?.statements.append(statement)
                     } else if case .comment(let comment) = statement {
                         comments.append(comment)
                     } else {
@@ -32,14 +41,14 @@ extension Wavefront.MTL.File {
                 let error = Error(line: number, reason: error)
                 guard isSkipped(error) else { throw error }
             }
-            guard mark < line.endIndex else { continue }
-            let comment = String(line[mark...].dropFirst())
-            if let last = materials.indices.last {
-                materials[last].statements.append(.comment(comment))
+            guard let comment else { continue }
+            if material != nil {
+                material?.statements.append(.comment(String(comment)))
             } else {
-                comments.append(comment)
+                comments.append(String(comment))
             }
         }
+        if let material { materials.append(material) }
         self.init(validated: comments, materials: materials)
     }
 }
@@ -69,26 +78,26 @@ extension Character {
 }
 
 extension Substring {
-    var trailingComment: Index? {
-        let start = drop(while: \.isBlank).startIndex
-        guard start < endIndex, self[start] != "#" else { return nil }
+    var partedAtComment: (written: Substring, comment: Substring?) {
+        let text = drop(while: \.isBlank)
+        guard let first = text.first, first != "#" else { return (text, nil) }
         var isWordStart = false
-        for index in self[start...].indices {
-            if isWordStart, self[index] == "#" { return index }
-            isWordStart = self[index].isBlank
+        for index in text.indices {
+            if isWordStart, text[index] == "#" { return (text[..<index], text[index...].dropFirst()) }
+            isWordStart = text[index].isBlank
         }
-        return nil
+        return (text, nil)
     }
 
     fileprivate var trimmed: Substring {
         var rest = drop(while: \.isBlank)
-        while rest.last?.isBlank == true { rest.removeLast() }
+        while rest.last?.isBlank == true { rest = rest.dropLast() }
         return rest
     }
 
     fileprivate var firstWord: (word: Substring, rest: Substring) {
-        let word = prefix { !$0.isBlank }
-        return (word, self[word.endIndex...].drop(while: \.isBlank))
+        guard let end = firstIndex(where: \.isBlank) else { return (self, Substring()) }
+        return (self[..<end], self[end...].drop(while: \.isBlank))
     }
 
     fileprivate var words: [Substring] { split(whereSeparator: \.isBlank) }
@@ -149,8 +158,10 @@ extension Wavefront.MTL.Color {
         let words = text.words
         switch words.first {
         case "spectral":
-            guard 2...3 ~= words.count else { throw .argumentCount(words.count) }
-            self = .spectral(file: String(words[1]), factor: words.count == 3 ? try Double(finite: words[2]) : 1)
+            let arguments = words.dropFirst()
+            guard let file = arguments.first, arguments.count <= 2 else { throw .argumentCount(words.count) }
+            let factor = if let factor = arguments.dropFirst().first { try Double(finite: factor) } else { 1.0 }
+            self = .spectral(file: String(file), factor: factor)
 
         case "xyz":
             let (x, y, z) = try Self.components(words.dropFirst())
@@ -167,8 +178,9 @@ extension Wavefront.MTL.Color {
     ) throws(Wavefront.MTL.File.Error.Reason) -> (Double, Double, Double) {
         guard let first = words.first, words.count == 1 || words.count == 3 else { throw .argumentCount(words.count) }
         let value = try Double(finite: first)
-        guard words.count == 3 else { return (value, value, value) }
-        return (value, try Double(finite: words[words.startIndex + 1]), try Double(finite: words[words.startIndex + 2]))
+        let others = words.dropFirst()
+        guard let second = others.first, let third = others.last else { return (value, value, value) }
+        return (value, try Double(finite: second), try Double(finite: third))
     }
 }
 
