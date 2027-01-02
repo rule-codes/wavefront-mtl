@@ -8,6 +8,8 @@ Class: standard.
 
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
+Only this package's own tests cover it: no public test program and no public test data does.
+
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/wavefront-mtl", branch: "main")`
@@ -43,4 +45,4 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ## Notice
 
-The format is described in "Material Library File (.mtl)", in File Formats 4.2 by Alias|Wavefront, 1995. This package was written from general knowledge of the format, without a copy of that document at hand; its title page was not seen. `Ke` and `map_Ke`, the light that a material gives off, are a later custom of other programs, not part of that description. Statements that are not read, such as `Tr` and `map_aat`, are kept as text.
+The notices of third-party material are in [NOTICE.md](NOTICE.md).
